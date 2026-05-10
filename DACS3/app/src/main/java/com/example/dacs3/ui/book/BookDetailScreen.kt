@@ -1,0 +1,294 @@
+package com.example.dacs3.ui.book
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.example.dacs3.ui.auth.BgColor
+import com.example.dacs3.ui.auth.PrimaryColor
+import com.example.dacs3.ui.auth.TextPrimary
+import com.example.dacs3.ui.auth.TextSecondary
+
+@Composable
+fun BookDetailScreen(
+    book: Book,
+    onBack: () -> Unit = {},
+    onAddToCart: (Book) -> Unit = {},
+    onBuyNow: (Book) -> Unit = {}
+) {
+    val discount = if (book.originalPrice > 0)
+        ((book.originalPrice - book.price).toFloat() / book.originalPrice * 100).toInt() else 0
+
+    var isWishlisted by remember { mutableStateOf(false) }
+
+    Box(modifier = Modifier.fillMaxSize().background(BgColor)) {
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(bottom = 100.dp)
+        ) {
+            // ─── Header ảnh bìa ───────────────────────────
+            item {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(280.dp)
+                        .background(book.color)
+                ) {
+                    // Back button
+                    IconButton(
+                        onClick = onBack,
+                        modifier = Modifier
+                            .padding(top = 52.dp, start = 12.dp)
+                            .size(38.dp)
+                            .background(Color.White.copy(alpha = 0.85f), CircleShape)
+                    ) {
+                        Icon(Icons.Default.ArrowBack, contentDescription = null, tint = TextPrimary)
+                    }
+
+                    // Wishlist button
+                    IconButton(
+                        onClick = { isWishlisted = !isWishlisted },
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .padding(top = 52.dp, end = 12.dp)
+                            .size(38.dp)
+                            .background(Color.White.copy(alpha = 0.85f), CircleShape)
+                    ) {
+                        Icon(
+                            if (isWishlisted) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
+                            contentDescription = null,
+                            tint = if (isWishlisted) Color(0xFFE11D48) else TextSecondary
+                        )
+                    }
+
+                    // Book cover emoji
+                    Text(
+                        text = book.emoji,
+                        fontSize = 80.sp,
+                        modifier = Modifier.align(Alignment.Center)
+                    )
+
+                    // Ebook badge
+                    if (book.bookType == "ebook") {
+                        Surface(
+                            modifier = Modifier
+                                .align(Alignment.BottomEnd)
+                                .padding(16.dp),
+                            shape = RoundedCornerShape(8.dp),
+                            color = PrimaryColor
+                        ) {
+                            Text(
+                                text = "📱 Ebook",
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = Color.White,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                            )
+                        }
+                    }
+                }
+            }
+
+            // ─── Thông tin sách ───────────────────────────
+            item {
+                Card(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    shape = RoundedCornerShape(16.dp),
+                    colors = CardDefaults.cardColors(containerColor = Color.White),
+                    elevation = CardDefaults.cardElevation(2.dp)
+                ) {
+                    Column(modifier = Modifier.padding(18.dp)) {
+                        Text(
+                            text = book.title,
+                            fontSize = 20.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = TextPrimary
+                        )
+                        Text(
+                            text = "Tác giả: ${book.author}",
+                            fontSize = 14.sp,
+                            color = TextSecondary,
+                            modifier = Modifier.padding(top = 4.dp)
+                        )
+
+                        Spacer(modifier = Modifier.height(12.dp))
+
+                        // Rating + review
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            repeat(5) { i ->
+                                Icon(
+                                    if (i < book.rating.toInt()) Icons.Default.Star
+                                    else Icons.Default.StarBorder,
+                                    contentDescription = null,
+                                    tint = Color(0xFFF59E0B),
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = "${book.rating} (${book.reviewCount} đánh giá)",
+                                fontSize = 13.sp,
+                                color = TextSecondary
+                            )
+                        }
+
+                        Spacer(modifier = Modifier.height(14.dp))
+                        Divider(color = Color(0xFFF1F5F9))
+                        Spacer(modifier = Modifier.height(14.dp))
+
+                        // Giá
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                text = "${book.price.formatPrice()}đ",
+                                fontSize = 24.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = PrimaryColor
+                            )
+                            if (discount > 0) {
+                                Spacer(modifier = Modifier.width(10.dp))
+                                Text(
+                                    text = "${book.originalPrice.formatPrice()}đ",
+                                    fontSize = 14.sp,
+                                    color = TextSecondary,
+                                    style = androidx.compose.ui.text.TextStyle(
+                                        textDecoration = androidx.compose.ui.text.style.TextDecoration.LineThrough
+                                    )
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Surface(
+                                    shape = RoundedCornerShape(6.dp),
+                                    color = Color(0xFFFFE4E6)
+                                ) {
+                                    Text(
+                                        text = "-$discount%",
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = Color(0xFFE11D48),
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // ─── Thông tin chi tiết ───────────────────────
+            item {
+                Card(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp),
+                    shape = RoundedCornerShape(16.dp),
+                    colors = CardDefaults.cardColors(containerColor = Color.White),
+                    elevation = CardDefaults.cardElevation(2.dp)
+                ) {
+                    Column(modifier = Modifier.padding(18.dp)) {
+                        Text(
+                            text = "Thông tin sách",
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = TextPrimary,
+                            modifier = Modifier.padding(bottom = 12.dp)
+                        )
+                        InfoRow(label = "Thể loại", value = book.category)
+                        InfoRow(label = "Định dạng", value = if (book.bookType == "ebook") "Sách điện tử (Ebook)" else "Sách giấy")
+                        InfoRow(label = "Xếp hạng", value = "${book.rating}/5.0 ⭐")
+                        InfoRow(label = "Đánh giá", value = "${book.reviewCount} lượt")
+                    }
+                }
+            }
+
+            // ─── Mô tả ────────────────────────────────────
+            item {
+                Card(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    shape = RoundedCornerShape(16.dp),
+                    colors = CardDefaults.cardColors(containerColor = Color.White),
+                    elevation = CardDefaults.cardElevation(2.dp)
+                ) {
+                    Column(modifier = Modifier.padding(18.dp)) {
+                        Text(
+                            text = "Mô tả sách",
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = TextPrimary,
+                            modifier = Modifier.padding(bottom = 10.dp)
+                        )
+                        Text(
+                            text = "Cuốn sách ${book.title} của tác giả ${book.author} là tài liệu học tiếng Anh được nhiều người học tin dùng. Nội dung được biên soạn khoa học, dễ hiểu, phù hợp cho người học ở mọi trình độ.",
+                            fontSize = 14.sp,
+                            color = TextSecondary,
+                            lineHeight = 22.sp
+                        )
+                    }
+                }
+            }
+        }
+
+        // ─── Bottom action bar ────────────────────────────
+        Row(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .background(Color.White)
+                .padding(16.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            OutlinedButton(
+                onClick = { onAddToCart(book) },
+                modifier = Modifier.weight(1f).height(50.dp),
+                shape = RoundedCornerShape(12.dp),
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = PrimaryColor)
+            ) {
+                Icon(Icons.Default.ShoppingCart, contentDescription = null,
+                    modifier = Modifier.size(18.dp))
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(text = "Thêm giỏ hàng", fontSize = 13.sp, fontWeight = FontWeight.Bold)
+            }
+
+            Button(
+                onClick = { onBuyNow(book) },
+                modifier = Modifier.weight(1f).height(50.dp),
+                shape = RoundedCornerShape(12.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = PrimaryColor)
+            ) {
+                Text(
+                    text = "Mua ngay",
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Color.White
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun InfoRow(label: String, value: String) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 6.dp),
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Text(text = label, fontSize = 13.sp, color = TextSecondary)
+        Text(text = value, fontSize = 13.sp, color = TextPrimary, fontWeight = FontWeight.Medium)
+    }
+}
